@@ -1,0 +1,112 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() { return request.auth != null; }
+    function isOwner(uid) { return request.auth.uid == uid; }
+    function notBanned() {
+      return !exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('banned', false) == false;
+    }
+    function validUsername(name) { return name.matches('^[a-z0-9_]{3,30}$'); }
+
+    match /users/{uid} {
+      allow read: if isSignedIn();
+      allow create: if isOwner(uid) && validUsername(request.resource.data.username);
+      allow update: if isOwner(uid)
+        && request.resource.data.username == resource.data.username
+        && !request.resource.data.diff(resource.data).affectedKeys()
+             .hasAny(['followersCount','followingCount','totalChallenges','banned']);
+    }
+
+    match /challenges/{challengeId} {
+      allow read: if isSignedIn() && (
+        resource.data.isTemplate == true ||
+        resource.data.participantId == request.auth.uid ||
+        resource.data.participantIds.hasAny([request.auth.uid])
+      );
+      allow create: if isSignedIn() && notBanned()
+        && request.resource.data.participantId == request.auth.uid;
+      allow update: if isSignedIn() && (
+        resource.data.participantId == request.auth.uid ||
+        (resource.data.isTemplate == true
+          && request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(['participantsCount']))
+      );
+      allow delete: if isSignedIn()
+        && resource.data.participantId == request.auth.uid;
+    }
+
+    match /activity/{postId} {
+      // Hide banned users' posts and admin-hidden posts
+      allow read: if isSignedIn()
+        && resource.data.get('hidden', false) == false;
+      allow create: if isSignedIn() && notBanned()
+        && request.resource.data.authorUid == request.auth.uid;
+      allow update: if isSignedIn()
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['likesCount','commentsCount','reportCount']);
+      allow delete: if isSignedIn()
+        && resource.data.authorUid == request.auth.uid;
+
+      match /comments/{commentId} {
+        allow read: if isSignedIn()
+          && resource.data.get('flagged', false) == false;
+        allow create: if isSignedIn() && notBanned()
+          && request.resource.data.authorUid == request.auth.uid;
+        allow delete: if isSignedIn()
+          && resource.data.authorUid == request.auth.uid;
+      }
+    }
+
+    match /follows/{followDoc} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && notBanned()
+        && request.resource.data.followerId == request.auth.uid;
+      allow delete: if isSignedIn()
+        && resource.data.followerId == request.auth.uid;
+    }
+
+    match /likes/{likeDoc} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && notBanned()
+        && request.resource.data.userId == request.auth.uid;
+      allow delete: if isSignedIn()
+        && resource.data.userId == request.auth.uid;
+    }
+
+    match /reports/{reportId} {
+      allow read: if false;  // admin only (Firebase Console)
+      allow create: if isSignedIn()
+        && request.resource.data.reporterUid == request.auth.uid;
+      allow update: if false;
+    }
+
+    match /group_invites/{inviteId} {
+      allow read: if isSignedIn() && (
+        resource.data.fromUid == request.auth.uid ||
+        resource.data.toUid == request.auth.uid
+      );
+      allow create: if isSignedIn() && notBanned()
+        && request.resource.data.fromUid == request.auth.uid;
+      allow update: if isSignedIn()
+        && resource.data.toUid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']);
+    }
+
+    match /notifications/{notifId} {
+      allow read: if isSignedIn()
+        && resource.data.toUid == request.auth.uid;
+      allow update: if isSignedIn()
+        && resource.data.toUid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isRead']);
+      allow create: if false;  // written by Cloud Functions only
+      allow delete: if false;
+    }
+
+    match /leaderboard/{entry} {
+      allow read: if isSignedIn();
+      allow write: if false;
+    }
+  }
+}
