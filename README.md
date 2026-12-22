@@ -1,16 +1,50 @@
-# daira
+# Daira
 
-A new Flutter project.
+A social habit-building app. Take on daily challenges, keep your streak alive and do it alongside friends. Built with Flutter and Firebase.
 
-## Getting Started
+## Features
 
-This project is a starting point for a Flutter application.
+- **Challenges:** create your own with daily tasks, or join a public one by category
+- **Streaks:** check off each day and track your progress
+- **Group challenges:** invite friends and accept invites
+- **Feed:** share activity, like and comment
+- **Discover:** search for people and challenges, and follow others
+- **Leaderboard and notifications**
+- **Moderation:** a keyword filter, reporting, and helpline details when a comment suggests self-harm
 
-A few resources to get you started if this is your first Flutter project:
+## Tech
 
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
+| Part | Used |
+|---|---|
+| App | Flutter, Dart |
+| State | Riverpod |
+| Backend | Firebase Authentication, Cloud Firestore |
+| Access control | [Firestore security rules](firestore.rules) |
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+## Run it
+
+You need Flutter 3.19 or newer and your own Firebase project with email/password sign-in and Firestore turned on.
+
+```bash
+git clone https://github.com/Sarim-Khan-err/Daira.git
+cd Daira
+flutter pub get
+flutterfire configure                      # connect your own Firebase project
+firebase deploy --only firestore:rules     # apply the access rules
+flutter run
+```
+
+## Project layout
+
+```
+lib/
+├── models/       data classes
+├── providers/    Riverpod providers
+├── screens/      auth, onboarding, feed, challenges, discover, profile, ...
+├── services/     Firebase access and moderation
+└── widgets/      shared UI
+```
+
+## Status
+
+Prototype. The AI features (task suggestions and post review) call the Anthropic API without a key, so they do not work yet. They need a small server that keeps the key out of the app.
