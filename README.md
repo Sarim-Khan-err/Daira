@@ -29,10 +29,11 @@ You need Flutter 3.19 or newer and your own Firebase project with email/password
 git clone https://github.com/Sarim-Khan-err/Daira.git
 cd Daira
 flutter pub get
-flutterfire configure                      # connect your own Firebase project
-firebase deploy --only firestore:rules     # apply the access rules
+flutterfire configure     # connect your own Firebase project
 flutter run
 ```
+
+Before using it, paste [`firestore.rules`](firestore.rules) into Firestore Database > Rules in the Firebase console and publish them.
 
 ## Project layout
 
